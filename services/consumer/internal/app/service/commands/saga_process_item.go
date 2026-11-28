@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"math/rand"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -14,6 +15,41 @@ import (
 	"github.com/samuel-poirier/go-ref/events"
 )
 
+// processFunc is the process_item activity outcome.
+type processFunc func(data string) (succeeded bool, processedData, reason string)
+
+var (
+	processMu   sync.Mutex
+	processItem = processFunc(simulateProcessing)
+)
+
+// SetProcessItemFunc replaces the process_item activity outcome.
+// The default simulator sleeps briefly and fails about forty percent of the time.
+// Passing nil installs that default again. The returned function restores the
+// previous outcome. Production behavior is unchanged unless a test calls this.
+func SetProcessItemFunc(fn func(data string) (succeeded bool, processedData, reason string)) (restore func()) {
+	processMu.Lock()
+	prev := processItem
+	if fn == nil {
+		processItem = simulateProcessing
+	} else {
+		processItem = fn
+	}
+	processMu.Unlock()
+	return func() {
+		processMu.Lock()
+		processItem = prev
+		processMu.Unlock()
+	}
+}
+
+func processItemOutcome(data string) (bool, string, string) {
+	processMu.Lock()
+	fn := processItem
+	processMu.Unlock()
+	return fn(data)
+}
+
 type SagaProcessItemCommand struct {
 	SagaID uuid.UUID
 	Data   string
@@ -21,7 +57,7 @@ type SagaProcessItemCommand struct {
 
 func (c commands) SagaProcessItem(ctx context.Context, cmd SagaProcessItemCommand) error {
 	// Simulate work before the transaction to keep the DB connection short.
-	succeeded, processedData, reason := simulateProcessing(cmd.Data)
+	succeeded, processedData, reason := processItemOutcome(cmd.Data)
 
 	_, err := c.repo.TransitionSagaStepStatus(ctx, repository.TransitionSagaStepStatusParams{
 		SagaID:        cmd.SagaID,

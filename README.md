@@ -64,17 +64,19 @@ Other host ports published by Compose: RabbitMQ `5672` and management `15672`, P
 
 ## Tests and checks
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs, in each workspace module, `go build ./...`, `go vet ./...`, `go test -race -timeout 20m ./...`, and `govulncheck` (`golang.org/x/vuln/cmd/govulncheck@v1.10.0`). It also runs golangci-lint v2 per module and builds the development and production images.
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs, in each workspace module, `go build ./...`, `go vet ./...`, `go test -race -tags=integration -covermode=atomic -coverprofile=... -timeout 20m ./...`, and `govulncheck` (`golang.org/x/vuln/cmd/govulncheck@v1.10.0`). Coverage profiles are uploaded as artifacts and the per-module total is written to the job summary. It also runs golangci-lint v2 per module and builds the development and production images.
 
 ```shell
-just test       # go test -race -timeout 20m ./... in each module
+just test                # go test -race -timeout 20m ./... in each module
+just test-integration    # same, with -tags=integration
+just cover               # integration-tagged tests, writes coverage/<module>.out, prints totals
 just vet
-just lint       # golangci-lint, config in .golangci.yml
-just vulncheck  # govulncheck on PATH; CI pins v1.10.0
-just check      # lint, vet, test, vulncheck
+just lint                # golangci-lint, config in .golangci.yml
+just vulncheck           # govulncheck on PATH; CI pins v1.10.0
+just check               # lint, vet, test-integration, vulncheck
 ```
 
-`services/publisher/internal/app/app_test.go` starts RabbitMQ with testcontainers, so Docker has to be running for `just test` to pass that package. The other tests in the tree are config checks and do not start containers.
+`just test` does not pass `-tags=integration`. `services/publisher/internal/app/app_test.go` still starts RabbitMQ with testcontainers, so Docker has to be running for that package. Consumer integration tests in `services/consumer/internal/integration` use Postgres 17 and RabbitMQ 4.4.1 (the Compose image tags). They are built only with `-tags=integration` and they skip when `-short` is set. `just test-integration` and `just cover` run them, so Docker has to be running.
 
 Regenerate sqlc output and swag docs:
 
