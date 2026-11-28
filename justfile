@@ -1,10 +1,33 @@
-# go test -race -timeout 20m ./... in each workspace module (same as CI).
+# go test -race -timeout 20m ./... in each workspace module.
+# Integration tests (//go:build integration) are excluded; see test-integration.
 test:
   #!/usr/bin/env bash
   set -euo pipefail
   for module in pkg/events pkg/shared services/consumer services/publisher; do
     echo "==> go test -race ${module}"
     (cd "${module}" && go test -race -timeout 20m ./...)
+  done
+
+# Unit tests plus //go:build integration. Needs Docker (Postgres 17 and RabbitMQ).
+test-integration:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  for module in pkg/events pkg/shared services/consumer services/publisher; do
+    echo "==> go test -race -tags=integration ${module}"
+    (cd "${module}" && go test -race -tags=integration -timeout 20m ./...)
+  done
+
+# Coverage profiles for each module, including integration tests. Prints a summary.
+cover:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  mkdir -p coverage
+  for module in pkg/events pkg/shared services/consumer services/publisher; do
+    slug="${module//\//-}"
+    echo "==> go test -race -tags=integration -cover ${module}"
+    (cd "${module}" && go test -race -tags=integration -timeout 20m -covermode=atomic -coverprofile="../../coverage/${slug}.out" ./...)
+    echo "==> ${module}"
+    go tool cover -func="coverage/${slug}.out" | tail -n 1
   done
 
 clean:
@@ -80,5 +103,5 @@ generate:
   (cd services/consumer && ./generate-doc.sh)
   (cd services/publisher && ./generate-doc.sh)
 
-# lint, vet, test, and vulncheck.
-check: lint vet test vulncheck
+# lint, vet, integration-tagged tests, and vulncheck.
+check: lint vet test-integration vulncheck

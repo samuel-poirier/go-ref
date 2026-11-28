@@ -7,6 +7,9 @@ version: "2"
 run:
   timeout: 5m
   modules-download-mode: readonly
+  # Integration tests live behind this tag. Lint them with the rest of the module.
+  build-tags:
+    - integration
 
 linters:
   default: none

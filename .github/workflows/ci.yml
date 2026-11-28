@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -20,11 +21,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module:
-          - pkg/events
-          - pkg/shared
-          - services/consumer
-          - services/publisher
+        include:
+          - module: pkg/events
+            slug: pkg-events
+          - module: pkg/shared
+            slug: pkg-shared
+          - module: services/consumer
+            slug: services-consumer
+          - module: services/publisher
+            slug: services-publisher
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -45,11 +50,37 @@ jobs:
 
       - name: Vet
         working-directory: ${{ matrix.module }}
-        run: go vet ./...
+        run: go vet -tags=integration ./...
 
       - name: Test
         working-directory: ${{ matrix.module }}
-        run: go test -race -timeout 20m ./...
+        run: |
+          set -euo pipefail
+          slug="${{ matrix.slug }}"
+          mkdir -p "${GITHUB_WORKSPACE}/coverage"
+          profile="${GITHUB_WORKSPACE}/coverage/${slug}.out"
+          log="${GITHUB_WORKSPACE}/coverage/${slug}.log"
+          status=0
+          go test -race -tags=integration -timeout 20m -covermode=atomic -coverprofile="${profile}" ./... 2>&1 | tee "${log}" || status=$?
+          {
+            echo "### Coverage \`${{ matrix.module }}\`"
+            echo
+            echo '```'
+            grep -E 'coverage:|^--- SKIP:|known issue' "${log}" || true
+            if [ -f "${profile}" ]; then
+              go tool cover -func="${profile}" | tail -n 1
+            fi
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+          exit "${status}"
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{ matrix.slug }}
+          path: coverage/${{ matrix.slug }}.out
+          if-no-files-found: ignore
 
       - name: Install govulncheck
         run: go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
@@ -64,11 +95,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module:
-          - pkg/events
-          - pkg/shared
-          - services/consumer
-          - services/publisher
+        include:
+          - module: pkg/events
+            slug: pkg-events
+          - module: pkg/shared
+            slug: pkg-shared
+          - module: services/consumer
+            slug: services-consumer
+          - module: services/publisher
+            slug: services-publisher
     steps:
       - name: Checkout
         uses: actions/checkout@v7
