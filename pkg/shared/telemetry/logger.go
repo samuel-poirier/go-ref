@@ -6,9 +6,9 @@ import (
 	"os"
 
 	"go.opentelemetry.io/contrib/bridges/otelslog"
+	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc"
 	"go.opentelemetry.io/otel/exporters/stdout/stdoutlog"
-	"go.opentelemetry.io/otel/log/global"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
 	"go.opentelemetry.io/otel/sdk/resource"
 )
@@ -44,13 +44,15 @@ func NewLoggerProvider(ctx context.Context, config *Config, res *resource.Resour
 	return sdklog.NewLoggerProvider(opts...), nil
 }
 
-// NewLogger creates a new slog.Logger that bridges to OpenTelemetry
+// NewLogger creates a new slog.Logger that bridges to OpenTelemetry.
+// The logs API graduated in otel v1.47: the global logger provider now lives
+// on go.opentelemetry.io/otel, and otel/log/global is deprecated.
 func NewLogger(loggerProvider *sdklog.LoggerProvider) *slog.Logger {
-	// Set the global logger provider
-	global.SetLoggerProvider(loggerProvider)
+	otel.SetLoggerProvider(loggerProvider)
 
-	// Create an otelslog handler that bridges slog to OpenTelemetry
-	handler := otelslog.NewHandler("telemetry")
+	// Bind the bridge to this provider. otelslog otherwise snapshots whatever
+	// global provider is installed at construction time.
+	handler := otelslog.NewHandler("telemetry", otelslog.WithLoggerProvider(loggerProvider))
 
 	// Create a multi-handler that writes to both stdout and OpenTelemetry
 	// This ensures logs are visible in stdout AND sent to the collector

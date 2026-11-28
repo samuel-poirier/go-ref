@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directories:
+      - /pkg/events
+      - /pkg/shared
+      - /services/consumer
+      - /services/publisher
+    schedule:
+      interval: weekly
+    groups:
+      opentelemetry:
+        patterns:
+          - "go.opentelemetry.io/*"
+      golang-org-x:
+        patterns:
+          - "golang.org/x/*"
+
+  - package-ecosystem: docker
+    directories:
+      - /
+      - /services/consumer
+      - /services/publisher
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

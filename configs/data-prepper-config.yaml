@@ -44,7 +44,7 @@ otel-logs-pipeline:
   source:
     otel_logs_source:
       ssl: false
-    processor:
+  processor:
     - otel_logs_raw_processor:
   sink:
     - opensearch:

@@ -25,7 +25,7 @@ import (
 func TestAppIntegrationTests(t *testing.T) {
 	ctx := t.Context()
 
-	rabbitmqContainer, err := rabbitmq.Run(ctx, "rabbitmq:4.1.2-management-alpine", rabbitmq.WithAdminUsername("guest"), rabbitmq.WithAdminPassword("guest"))
+	rabbitmqContainer, err := rabbitmq.Run(ctx, "rabbitmq:4.4.1-management-alpine", rabbitmq.WithAdminUsername("guest"), rabbitmq.WithAdminPassword("guest"))
 
 	defer testcontainers.TerminateContainer(rabbitmqContainer)
 
