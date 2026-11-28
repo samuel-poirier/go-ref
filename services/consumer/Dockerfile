@@ -1,20 +1,23 @@
-# Stage 1: Base image with Go and Air installed
-FROM golang:1.26-alpine AS build
+# Build from the repository root:
+#   docker build -f services/consumer/Dockerfile -t go-ref-consumer .
+FROM golang:1.27.4-alpine AS build
 
-# Set working directory
-WORKDIR /app
+WORKDIR /src
 
-COPY ./pkg ./pkg
-COPY ./consumerService ./consumerService
+# The workspace lists every module, so the image needs the full module set
+# even though only the consumer binary is linked.
+COPY go.work go.work.sum ./
+COPY pkg ./pkg
+COPY services ./services
 
-WORKDIR /app/consumerService/cmd/consumer
+WORKDIR /src/services/consumer/cmd/consumer
 
-RUN go build
+RUN CGO_ENABLED=0 go build -o /out/consumer .
 
 FROM scratch AS final
 
 WORKDIR /app
 
-COPY --from=build /app/consumerService/cmd/consumer .
+COPY --from=build /out/consumer /app/consumer
 
 ENTRYPOINT ["/app/consumer"]
