@@ -2,7 +2,7 @@
 FROM golang:1.27.4-alpine AS dev
 
 # Install required tools (git + build-base for cgo, air for hot reload)
-RUN go install github.com/air-verse/air@v1.62.0
+RUN go install github.com/air-verse/air@v1.67.4
 RUN apk add --no-cache git
 
 # Set working directory
