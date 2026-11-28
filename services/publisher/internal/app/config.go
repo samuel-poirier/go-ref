@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/joho/godotenv"
+
 	"github.com/samuel-poirier/go-ref/shared/env"
 )
 
@@ -15,7 +16,6 @@ type AppConfig struct {
 }
 
 func LoadAppConfig(path string) (*AppConfig, error) {
-
 	_, err := os.Stat(path)
 	if err == nil {
 		err := godotenv.Load(path)
@@ -30,7 +30,6 @@ func LoadAppConfig(path string) (*AppConfig, error) {
 	}
 
 	err = config.Validate()
-
 	if err != nil {
 		return nil, err
 	}

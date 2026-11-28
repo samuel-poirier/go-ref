@@ -9,16 +9,17 @@ import (
 	"os"
 
 	"github.com/golang-migrate/migrate/v4"
-	_ "github.com/golang-migrate/migrate/v4/database/postgres"
+	_ "github.com/golang-migrate/migrate/v4/database/postgres" // register the postgres migrate driver
 	_ "github.com/golang-migrate/migrate/v4/source/file"
 	"github.com/golang-migrate/migrate/v4/source/iofs"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/samuel-poirier/go-ref/consumer/internal/config"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
+
+	"github.com/samuel-poirier/go-ref/consumer/internal/config"
 )
 
 //go:embed migrations/*.sql
@@ -97,7 +98,7 @@ func Connect(ctx context.Context) (*pgxpool.Pool, error) {
 
 	migrator, err := migrate.NewWithSourceInstance("iofs", source, url)
 	if err != nil {
-		return nil, fmt.Errorf("migrate new: %s", err)
+		return nil, fmt.Errorf("migrate new: %s", err) //nolint:errorlint // TODO: tracked for follow-up PR
 	}
 
 	if err := migrator.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
@@ -114,7 +115,7 @@ type pgxTracer struct {
 
 type pgxTraceCtxKey struct{}
 
-func (t *pgxTracer) TraceQueryStart(ctx context.Context, conn *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
+func (t *pgxTracer) TraceQueryStart(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
 	if !trace.SpanFromContext(ctx).IsRecording() {
 		return ctx
 	}
@@ -130,7 +131,7 @@ func (t *pgxTracer) TraceQueryStart(ctx context.Context, conn *pgx.Conn, data pg
 	return context.WithValue(ctx, pgxTraceCtxKey{}, span)
 }
 
-func (t *pgxTracer) TraceQueryEnd(ctx context.Context, conn *pgx.Conn, data pgx.TraceQueryEndData) {
+func (t *pgxTracer) TraceQueryEnd(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryEndData) {
 	span, ok := ctx.Value(pgxTraceCtxKey{}).(trace.Span)
 	if !ok {
 		return

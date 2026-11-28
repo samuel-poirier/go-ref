@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/go-playground/validator/v10"
+
 	"github.com/samuel-poirier/go-ref/consumer/internal/repository"
 )
 
@@ -13,10 +14,8 @@ type FindProcessedItemsWithPagingQuery struct {
 }
 
 func (h handler) FindProcessedItemsWithPaging(ctx context.Context, q FindProcessedItemsWithPagingQuery) ([]repository.ProcessedItem, error) {
-
 	v := validator.New()
 	err := v.Struct(q)
-
 	if err != nil {
 		return nil, err
 	}
@@ -25,7 +24,6 @@ func (h handler) FindProcessedItemsWithPaging(ctx context.Context, q FindProcess
 		Offset: q.Offset,
 		Limit:  q.Limit,
 	})
-
 	if err != nil {
 		return nil, err
 	}

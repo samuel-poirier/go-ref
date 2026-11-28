@@ -8,12 +8,13 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	events "github.com/samuel-poirier/go-ref/events"
-	"github.com/samuel-poirier/go-ref/publisher/internal/domain"
-	"github.com/samuel-poirier/go-ref/shared/publisher"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
+
+	events "github.com/samuel-poirier/go-ref/events"
+	"github.com/samuel-poirier/go-ref/publisher/internal/domain"
+	"github.com/samuel-poirier/go-ref/shared/publisher"
 )
 
 type PeriodicPublisherMessageBackgroundWorker struct {
@@ -29,7 +30,6 @@ func NewPeriodicPublisherBackgroundWorker(time time.Duration, publisher *publish
 }
 
 func (w *PeriodicPublisherMessageBackgroundWorker) Start(ctx context.Context) error {
-
 	if w.publisher == nil {
 		return fmt.Errorf("cannot start with nil publisher")
 	}
@@ -53,7 +53,7 @@ func (w *PeriodicPublisherMessageBackgroundWorker) Start(ctx context.Context) er
 		slog.InfoContext(cycleCtx, "publishing message", slog.Int("iteration", i), slog.String("id", id.String()))
 
 		message := events.DataGeneratedEvent{
-			Id:   id.String(),
+			ID:   id.String(),
 			Data: strconv.Itoa(i),
 		}
 
@@ -64,7 +64,6 @@ func (w *PeriodicPublisherMessageBackgroundWorker) Start(ctx context.Context) er
 		} else {
 			// Pass the cycle context to link this publish to the worker cycle span
 			err = pub.Publish(cycleCtx, m)
-
 			if err != nil {
 				slog.ErrorContext(cycleCtx, "error while publishing message", slog.Int("iteration", i), slog.String("id", id.String()), slog.Any("error", err))
 			}

@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
+
 	"github.com/samuel-poirier/go-ref/consumer/internal/repository"
 	"github.com/samuel-poirier/go-ref/shared/outbox"
 )

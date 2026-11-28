@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
 	"github.com/samuel-poirier/go-ref/consumer/internal/app/service"
 	"github.com/samuel-poirier/go-ref/consumer/internal/app/service/commands"
 	"github.com/samuel-poirier/go-ref/events"
@@ -19,7 +20,7 @@ type processItemConsumer struct {
 	ctx     context.Context
 }
 
-func NewProcessItemConsumer(service *service.Service, ctx context.Context) *processItemConsumer {
+func NewProcessItemConsumer(ctx context.Context, service *service.Service) *processItemConsumer {
 	return &processItemConsumer{service: service, ctx: ctx}
 }
 
@@ -45,7 +46,7 @@ func (c processItemConsumer) Handle(msg consumer.Message) {
 	}
 
 	err = c.service.RunWithUnitOfWork(ctx, func(s service.Service) error {
-		return s.Commands.SagaProcessItem(ctx, commands.SagaProcessItemCommand{
+		return s.SagaProcessItem(ctx, commands.SagaProcessItemCommand{
 			SagaID: sagaID,
 			Data:   message.Data,
 		})

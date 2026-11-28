@@ -4,11 +4,12 @@ import (
 	"fmt"
 	"net/http"
 
+	httpSwagger "github.com/swaggo/http-swagger/v2"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+
 	"github.com/samuel-poirier/go-ref/publisher/internal/api/health"
 	"github.com/samuel-poirier/go-ref/publisher/internal/api/hello"
 	"github.com/samuel-poirier/go-ref/shared/middleware"
-	httpSwagger "github.com/swaggo/http-swagger/v2"
-	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 func (a *App) loadRoutes() (http.Handler, error) {
@@ -43,7 +44,7 @@ func (a *App) loadRoutes() (http.Handler, error) {
 	instrumentedHandler := otelhttp.NewHandler(
 		chain(router),
 		"publisher-http-server",
-		otelhttp.WithSpanNameFormatter(func(operation string, r *http.Request) string {
+		otelhttp.WithSpanNameFormatter(func(_ string, r *http.Request) string {
 			return fmt.Sprintf("%s %s", r.Method, r.URL.Path)
 		}),
 	)

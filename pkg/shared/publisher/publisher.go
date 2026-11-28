@@ -24,13 +24,13 @@ func NewMessageEnvelope[T any](message T) (MessageEnvelope, error) {
 	metadata := make(map[string]string)
 	metadata["queueName"] = queueName
 
-	metadataJson, _ := json.Marshal(metadata)
+	metadataJSON, _ := json.Marshal(metadata)
 
-	payloadJson, err := json.Marshal(message)
+	payloadJSON, err := json.Marshal(message)
 
 	return MessageEnvelope{
-		Message:   payloadJson,
+		Message:   payloadJSON,
 		QueueName: queueName,
-		Metadata:  metadataJson,
+		Metadata:  metadataJSON,
 	}, err
 }

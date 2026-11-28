@@ -15,7 +15,7 @@ type handler struct {
 	ctx     context.Context
 }
 
-func New(service *service.Service, ctx context.Context) *handler {
+func New(ctx context.Context, service *service.Service) *handler {
 	return &handler{
 		service: service,
 		ctx:     ctx,
@@ -42,7 +42,7 @@ func (c handler) Handle(msg consumer.Message) {
 		return
 	}
 
-	slog.InfoContext(ctx, "handled post processed event", slog.String("id", message.Id), slog.String("data", message.Data))
+	slog.InfoContext(ctx, "handled post processed event", slog.String("id", message.ID), slog.String("data", message.Data))
 
 	msg.Ack()
 }

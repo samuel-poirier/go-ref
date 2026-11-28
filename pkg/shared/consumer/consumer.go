@@ -3,7 +3,7 @@ package consumer
 import "context"
 
 type Consumer interface {
-	Subscribe(queueName string, msgChan *chan<- Message, ctx context.Context) error
+	Subscribe(ctx context.Context, queueName string, msgChan *chan<- Message) error
 }
 
 type ConsumerHandler interface {

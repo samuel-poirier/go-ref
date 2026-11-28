@@ -42,7 +42,5 @@ func logging(next http.Handler) http.Handler {
 // Logging middleware is used to write log information out to the console
 // on each request/response.
 func Logging() Middleware {
-	return func(next http.Handler) http.Handler {
-		return logging(next)
-	}
+	return logging
 }

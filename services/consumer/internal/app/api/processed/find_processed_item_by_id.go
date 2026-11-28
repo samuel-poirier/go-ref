@@ -4,8 +4,9 @@ import (
 	"net/http"
 
 	"github.com/google/uuid"
+
 	"github.com/samuel-poirier/go-ref/consumer/internal/app/service/queries"
-	_ "github.com/samuel-poirier/go-ref/consumer/internal/repository"
+	_ "github.com/samuel-poirier/go-ref/consumer/internal/repository" // swag resolves repository.ProcessedItem
 	"github.com/samuel-poirier/go-ref/shared/response"
 )
 
@@ -18,17 +19,16 @@ import (
 // @Failure		500	{object}	response.ErrorModel
 // @Router			/api/v1/items/processed/{id} [get]
 // @Param			id	path	string	true	"id of the item"
-func (handler *Handler) FindProcessedItemById(w http.ResponseWriter, r *http.Request) {
-
+func (handler *Handler) FindProcessedItemByID(w http.ResponseWriter, r *http.Request) {
 	idString := r.PathValue("id")
 	id, err := uuid.Parse(idString)
 	if err != nil {
-		response.WriteJsonBadRequest(w, "invalid id format")
+		response.WriteJSONBadRequest(w, "invalid id format")
 		return
 	}
 
-	item, err := handler.service.Queries.FindProcessedItemById(r.Context(), queries.FindProcessedItemByIdQuery{
-		Id: id,
+	item, err := handler.service.FindProcessedItemByID(r.Context(), queries.FindProcessedItemByIDQuery{
+		ID: id,
 	})
 	if err != nil {
 		response.WriteInternalServerError(w, err.Error())
@@ -39,5 +39,5 @@ func (handler *Handler) FindProcessedItemById(w http.ResponseWriter, r *http.Req
 		response.WriteNotFound(w)
 		return
 	}
-	response.WriteJsonOk(w, item)
+	response.WriteJSONOk(w, item)
 }

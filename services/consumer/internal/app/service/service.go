@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/samuel-poirier/go-ref/consumer/internal/app/service/commands"
 	"github.com/samuel-poirier/go-ref/consumer/internal/app/service/queries"
 	"github.com/samuel-poirier/go-ref/consumer/internal/repository"
@@ -33,9 +34,7 @@ func New(repo *repository.Queries, db *pgxpool.Pool, readerSignalChannel chan<- 
 }
 
 func (s Service) RunWithUnitOfWork(ctx context.Context, uow func(Service) error) error {
-
 	tx, err := s.db.Begin(ctx)
-
 	if err != nil {
 		return err
 	}
@@ -45,7 +44,6 @@ func (s Service) RunWithUnitOfWork(ctx context.Context, uow func(Service) error)
 	service := New(txRepo, s.db, s.readerSignalChannel)
 
 	err = uow(*service)
-
 	if err != nil {
 		err2 := tx.Rollback(ctx)
 		if err2 != nil {
@@ -63,5 +61,4 @@ func (s Service) RunWithUnitOfWork(ctx context.Context, uow func(Service) error)
 	}
 
 	return err
-
 }

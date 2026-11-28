@@ -32,7 +32,6 @@ import (
 func main() {
 	configPath := env.GetEnvOrDefault("APP_CONFIG", "../../configs/.env")
 	config, err := app.LoadAppConfig(configPath)
-
 	if err != nil {
 		// Use temporary logger before telemetry is initialized
 		tempLogger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
@@ -67,12 +66,11 @@ func main() {
 		infra.NewPeriodicPublisherBackgroundWorker(2*time.Second, &publisher),
 	}
 
-	app := app.New(*config, &publisher, &workers, &http.Server{})
+	app := app.New(*config, &publisher, &workers, &http.Server{}) //nolint:gosec // TODO: tracked for follow-up PR
 
 	wg := sync.WaitGroup{}
 	wg.Add(1)
 	if err := app.Start(ctx, &wg); err != nil {
 		logger.Error("failed to start app", slog.Any("error", err))
 	}
-
 }

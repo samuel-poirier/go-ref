@@ -1,0 +1,96 @@
+# golangci-lint v2. Showcase set for this workspace.
+# CI and `just lint` run this once per workspace module. The file is picked up
+# from the module directory by walking up to the repository root; CI also
+# passes --config explicitly.
+version: "2"
+
+run:
+  timeout: 5m
+  modules-download-mode: readonly
+
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - errcheck
+    - errorlint
+    - gocritic
+    - gosec
+    - govet
+    - ineffassign
+    - misspell
+    - revive
+    - staticcheck
+    - unused
+  settings:
+    errcheck:
+      # HTTP handlers discard these errors today. Checking them and changing
+      # the response path is a behavior change, tracked for a follow-up.
+      exclude-functions:
+        - github.com/samuel-poirier/go-ref/shared/response.WriteJSONOk
+        - github.com/samuel-poirier/go-ref/shared/response.WriteJSONBadRequest
+        - github.com/samuel-poirier/go-ref/shared/response.WriteJSONBadRequestFromValidationErrors
+        - github.com/samuel-poirier/go-ref/shared/response.WriteInternalServerError
+        - github.com/samuel-poirier/go-ref/shared/response.WriteNotFound
+    revive:
+      # exported and package-comments are documentation-only and are not enabled.
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: dot-imports
+        - name: empty-block
+        - name: error-naming
+        - name: error-return
+        - name: error-strings
+        - name: errorf
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: range
+        - name: receiver-naming
+        - name: redefines-builtin-id
+        - name: superfluous-else
+        - name: time-naming
+        - name: unexported-return
+        - name: unreachable-code
+        - name: unused-parameter
+        - name: var-declaration
+        - name: var-naming
+    gosec:
+      # G104 duplicates errcheck.
+      excludes:
+        - G104
+  exclusions:
+    generated: lax
+    presets:
+      - std-error-handling
+      - common-false-positives
+    rules:
+      # Ack and Nack are func fields on consumer.Message. Several handlers
+      # ignore their errors. Handling them would change nack/ack control flow.
+      - linters:
+          - errcheck
+        source: '\.(Ack|Nack)\('
+    paths:
+      # swag output. Its header is not the strict Go generated-file form.
+      - (^|/)docs(/|$)
+      # sqlc output. Hand-written files in the same package stay in scope.
+      - (^|/)internal/repository/db\.go$
+      - (^|/)internal/repository/models\.go$
+      - \.sql\.go$
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/samuel-poirier/go-ref
+  exclusions:
+    generated: lax
+    paths:
+      - (^|/)docs(/|$)
+      - (^|/)internal/repository/db\.go$
+      - (^|/)internal/repository/models\.go$
+      - \.sql\.go$

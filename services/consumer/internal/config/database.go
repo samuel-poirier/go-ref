@@ -80,7 +80,7 @@ func NewDatabase() (*Database, error) {
 		Username: username,
 		Password: password,
 		Host:     host,
-		Port:     uint16(port),
+		Port:     uint16(port), //nolint:gosec // TODO: tracked for follow-up PR
 		DBName:   dbname,
 		SSLMode:  sslmode,
 	}

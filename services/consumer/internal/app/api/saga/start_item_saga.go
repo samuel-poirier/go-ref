@@ -25,17 +25,17 @@ type startItemSagaRequest struct {
 func (h Handler) StartItemSaga(w http.ResponseWriter, r *http.Request) {
 	var req startItemSagaRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		response.WriteJsonBadRequest(w, "invalid request body")
+		response.WriteJSONBadRequest(w, "invalid request body")
 		return
 	}
 	if req.Data == "" {
-		response.WriteJsonBadRequest(w, "data is required")
+		response.WriteJSONBadRequest(w, "data is required")
 		return
 	}
 
 	var sagaIDStr string
 	err := h.service.RunWithUnitOfWork(r.Context(), func(s service.Service) error {
-		id, err := s.Commands.SagaCreate(r.Context(), commands.SagaCreateCommand{Data: req.Data})
+		id, err := s.SagaCreate(r.Context(), commands.SagaCreateCommand{Data: req.Data})
 		sagaIDStr = id.String()
 		return err
 	})
@@ -46,5 +46,5 @@ func (h Handler) StartItemSaga(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusAccepted)
-	json.NewEncoder(w).Encode(map[string]string{"saga_id": sagaIDStr})
+	json.NewEncoder(w).Encode(map[string]string{"saga_id": sagaIDStr}) //nolint:errcheck // TODO: tracked for follow-up PR
 }

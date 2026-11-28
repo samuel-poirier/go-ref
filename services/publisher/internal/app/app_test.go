@@ -12,14 +12,15 @@ import (
 	"testing"
 
 	"github.com/rabbitmq/amqp091-go"
-	"github.com/samuel-poirier/go-ref/events"
-	"github.com/samuel-poirier/go-ref/publisher/internal/app"
-	"github.com/samuel-poirier/go-ref/publisher/internal/domain"
-	rabbitPublisher "github.com/samuel-poirier/go-ref/shared/publisher/rabbitmq"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/rabbitmq"
+
+	"github.com/samuel-poirier/go-ref/events"
+	"github.com/samuel-poirier/go-ref/publisher/internal/app"
+	"github.com/samuel-poirier/go-ref/publisher/internal/domain"
+	rabbitPublisher "github.com/samuel-poirier/go-ref/shared/publisher/rabbitmq"
 )
 
 func TestAppIntegrationTests(t *testing.T) {
@@ -27,23 +28,22 @@ func TestAppIntegrationTests(t *testing.T) {
 
 	rabbitmqContainer, err := rabbitmq.Run(ctx, "rabbitmq:4.4.1-management-alpine", rabbitmq.WithAdminUsername("guest"), rabbitmq.WithAdminPassword("guest"))
 
-	defer testcontainers.TerminateContainer(rabbitmqContainer)
+	defer testcontainers.TerminateContainer(rabbitmqContainer) //nolint:errcheck // TODO: tracked for follow-up PR
 
 	if err != nil {
 		t.Errorf("failed to start container: %s", err)
 		return
 	}
-	rabbitmqUrl, err := rabbitmqContainer.AmqpURL(t.Context())
-
+	rabbitmqURL, err := rabbitmqContainer.AmqpURL(t.Context())
 	if err != nil {
 		t.Errorf("failed to get amqp url container: %s", err)
 		return
 	}
 
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
-	slog.SetDefault((logger))
+	slog.SetDefault(logger)
 
-	conn, err := amqp091.Dial(rabbitmqUrl)
+	conn, err := amqp091.Dial(rabbitmqURL)
 	require.NoError(t, err)
 	defer conn.Close()
 
@@ -52,13 +52,13 @@ func TestAppIntegrationTests(t *testing.T) {
 	defer ch.Close()
 
 	t.Run("Application starts and stops gracefully", func(t *testing.T) {
-		publisher := rabbitPublisher.NewRabbitMqPublisher(rabbitmqUrl)
+		publisher := rabbitPublisher.NewRabbitMqPublisher(rabbitmqURL)
 		ts := httptest.NewServer(nil)
 		defer ts.Close()
 		addr := ":0" // Assigns a random free port
 		config := app.AppConfig{
 			Addr:                     addr,
-			RabbitMqConnectionString: rabbitmqUrl,
+			RabbitMqConnectionString: rabbitmqURL,
 		}
 		app := app.New(config, &publisher, new([]domain.BackgroundWorker), ts.Config)
 		wg := sync.WaitGroup{}
@@ -76,14 +76,14 @@ func TestAppIntegrationTests(t *testing.T) {
 	})
 
 	t.Run("GET / publishes message to rabbit", func(t *testing.T) {
-		publisher := rabbitPublisher.NewRabbitMqPublisher(rabbitmqUrl)
+		publisher := rabbitPublisher.NewRabbitMqPublisher(rabbitmqURL)
 		ts := httptest.NewServer(nil)
 		defer ts.Close()
 
 		addr := ":0" // Assigns a random free port
 		config := app.AppConfig{
 			Addr:                     addr,
-			RabbitMqConnectionString: rabbitmqUrl,
+			RabbitMqConnectionString: rabbitmqURL,
 			Hostname:                 "localhost",
 		}
 		app := app.New(config, &publisher, new([]domain.BackgroundWorker), ts.Config)
@@ -125,6 +125,7 @@ func TestAppIntegrationTests(t *testing.T) {
 		if err != nil {
 			return
 		}
+		defer resp.Body.Close()
 
 		assert.Equal(t, resp.StatusCode, 200)
 

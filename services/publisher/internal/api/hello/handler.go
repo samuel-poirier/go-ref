@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/google/uuid"
+
 	"github.com/samuel-poirier/go-ref/events"
 	"github.com/samuel-poirier/go-ref/shared/publisher"
 	"github.com/samuel-poirier/go-ref/shared/response"
@@ -30,7 +31,7 @@ func (handler *Handler) HelloWorld(w http.ResponseWriter, r *http.Request) {
 
 	pub := *handler.publisher
 	message := events.DataGeneratedEvent{
-		Id:   uuid.NewString(),
+		ID:   uuid.NewString(),
 		Data: "PUBLISHED FROM HELLO WORLD ENDPOINT",
 	}
 	if pub != nil {
@@ -38,11 +39,10 @@ func (handler *Handler) HelloWorld(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			response.WriteInternalServerError(w, err.Error())
 			return
-		} else {
-			// Pass request context to link publish operation to HTTP request trace
-			pub.Publish(ctx, m)
 		}
+		// Pass request context to link publish operation to HTTP request trace.
+		pub.Publish(ctx, m) //nolint:errcheck // TODO: tracked for follow-up PR
 	}
 
-	response.WriteJsonOk(w, message)
+	response.WriteJSONOk(w, message)
 }

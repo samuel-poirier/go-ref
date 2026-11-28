@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
 	"github.com/samuel-poirier/go-ref/consumer/internal/repository"
 	"github.com/samuel-poirier/go-ref/events"
 )

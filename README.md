@@ -1,30 +1,111 @@
+# go-ref
 
-# Introduction
+[![CI](https://github.com/samuel-poirier/go-ref/actions/workflows/ci.yml/badge.svg)](https://github.com/samuel-poirier/go-ref/actions/workflows/ci.yml)
+[![Go 1.27.4](https://img.shields.io/badge/Go-1.27.4-00ADD8?logo=go&logoColor=white)](https://go.dev/dl/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-<!--toc:start-->
-- [Introduction](#introduction)
-  - [Getting started](#getting-started)
-  - [Guiding Principles](#guiding-principles)
-  - [Architecture Overview](#architecture-overview)
-  - [Software Architecture Flow](#software-architecture-flow)
-    - [Demo concepts](#demo-concepts)
-    - [Dev tool dependencies](#dev-tool-dependencies)
-<!--toc:end-->
+A Go workspace that shows how a publisher and a consumer share work through RabbitMQ, with PostgreSQL, a transactional outbox, an orchestrated saga, OpenTelemetry, and OpenAPI.
 
-This repository is a simple demo playground to test out golang publisher/consumer microservices using RabbitMQ as a message broker and docker with hot reload using air.
+The workspace in `go.work` is Go 1.27.4 (`toolchain go1.27.4`). The same version is the base image for the service Dockerfiles. The references this repository is built against are the [Twelve-Factor App](https://12factor.net) and [Effective Go](https://go.dev/doc/effective_go).
 
-## Getting started
+## Prerequisites
 
-Open this repository in your favorite code editor and use `docker compose up` to startup the development stack and start coding. The go applications will be running within docker containers with the code mounted to be automatically detected for hot reload using [Air](https://github.com/air-verse/air)
+- Go 1.27.x (the workspace toolchain is `go1.27.4`)
+- Docker, with the `docker compose` CLI
+- [`just`](https://github.com/casey/just)
 
-## Guiding Principles
+`sqlc` and `swag` are only needed for `just generate`. The scripts call `sqlc generate` and `swag init`.
 
-This repository is a simple showcase to practice and use as a reference. The goal is to learn and follow general good software principles found in various guidelines defined bellow.
+## Quick start
 
-- [The Twelve-Factor App](https://12factor.net)
-- [Effective Go](https://go.dev/doc/effective_go)
+`just up` starts the stack in the background (`docker compose up -d`): publisher, consumer, RabbitMQ, PostgreSQL, the OpenTelemetry collector, Data Prepper, OpenSearch, and OpenSearch Dashboards. The service images are the development Dockerfiles. They mount the repository and reload with [Air](https://github.com/air-verse/air).
 
-## Architecture Overview
+```shell
+just up
+```
+
+The same stack in the foreground:
+
+```shell
+docker compose up
+```
+
+Infrastructure only, without the publisher and consumer containers:
+
+```shell
+just up-infra
+```
+
+Run the two processes on the host instead (`go run` in each `cmd` directory). That uses `services/publisher/configs/.env` and `services/consumer/configs/.env`, which point at localhost ports published by Compose.
+
+```shell
+just run
+```
+
+Stop the stack:
+
+```shell
+just down
+```
+
+### URLs
+
+Defaults match `APP_PORT` (`8080` for the publisher, `8081` for the consumer) and the host ports in `docker-compose.yaml`. Each service registers `/swagger`, `/swagger/`, and `/swagger/{path}`.
+
+| | URL |
+| --- | --- |
+| Publisher Swagger UI | http://localhost:8080/swagger |
+| Publisher OpenAPI document | http://localhost:8080/swagger/doc.json |
+| Consumer Swagger UI | http://localhost:8081/swagger |
+| Consumer OpenAPI document | http://localhost:8081/swagger/doc.json |
+| OpenSearch Dashboards | http://localhost:5601 |
+
+Other host ports published by Compose: RabbitMQ `5672` and management `15672`, PostgreSQL `5432`, OpenSearch `9200`, OTLP gRPC `4317` and HTTP `4318`.
+
+## Tests and checks
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs, in each workspace module, `go build ./...`, `go vet ./...`, `go test -race -timeout 20m ./...`, and `govulncheck` (`golang.org/x/vuln/cmd/govulncheck@v1.10.0`). It also runs golangci-lint v2 per module and builds the development and production images.
+
+```shell
+just test       # go test -race -timeout 20m ./... in each module
+just vet
+just lint       # golangci-lint, config in .golangci.yml
+just vulncheck  # govulncheck on PATH; CI pins v1.10.0
+just check      # lint, vet, test, vulncheck
+```
+
+`services/publisher/internal/app/app_test.go` starts RabbitMQ with testcontainers, so Docker has to be running for `just test` to pass that package. The other tests in the tree are config checks and do not start containers.
+
+Regenerate sqlc output and swag docs:
+
+```shell
+just generate
+```
+
+That runs `services/consumer/generate-sqlc.sh`, `services/consumer/generate-doc.sh`, and `services/publisher/generate-doc.sh`.
+
+## Layout
+
+`go.work` lists four modules:
+
+| Module | Path | What it holds |
+| --- | --- | --- |
+| `github.com/samuel-poirier/go-ref/events` | `pkg/events` | Message and saga payloads shared by both services |
+| `github.com/samuel-poirier/go-ref/shared` | `pkg/shared` | Publisher and consumer interfaces, RabbitMQ publisher, outbox reader/writer, HTTP middleware, responses, OpenTelemetry setup |
+| `github.com/samuel-poirier/go-ref/publisher` | `services/publisher` | HTTP API that publishes to RabbitMQ |
+| `github.com/samuel-poirier/go-ref/consumer` | `services/consumer` | RabbitMQ consumers, PostgreSQL via sqlc and golang-migrate, outbox dispatch, saga orchestration |
+
+Also:
+
+- [`specs/2026-04-26-saga-pattern-rfc.md`](specs/2026-04-26-saga-pattern-rfc.md) — orchestrated saga design (draft)
+- `configs/` — OpenTelemetry Collector and Data Prepper configuration
+- `docker-compose.yaml` — local stack
+- `services/*/Dockerfile` — production images; `Dockerfile.development` — Air reload images
+- `.golangci.yml` — golangci-lint v2 configuration
+
+The consumer splits work into commands and queries under `services/consumer/internal/app/service`, and `RunWithUnitOfWork` wraps a command in a database transaction that also writes the outbox. Saga state and the outbox tables are created by the SQL migrations in `services/consumer/internal/infra/database/migrations`.
+
+## Architecture
 
 ```mermaid
     C4Context
@@ -43,7 +124,7 @@ This repository is a simple showcase to practice and use as a reference. The goa
 
 ```
 
-## Software Architecture Flow
+## Software architecture flow
 
 ```mermaid
   flowchart LR
@@ -67,7 +148,7 @@ This repository is a simple showcase to practice and use as a reference. The goa
 
 _\*: Unit of work can be omitted if we only execute queries_
 
-### Demo concepts
+### Concept checklist
 
 | ID | Name | Status |
 | - | - | - |
@@ -98,16 +179,10 @@ _\*: Unit of work can be omitted if we only execute queries_
 | 25 | CQRS (simple version) | x |
 | 26 | CloudEvents |  |
 
-### Dev tool dependencies
+## Saga
 
-[sqlc](https://docs.sqlc.dev/en/latest/index.html)
+The consumer implements the orchestrated saga described in [`specs/2026-04-26-saga-pattern-rfc.md`](specs/2026-04-26-saga-pattern-rfc.md). `POST /api/v1/saga/items` starts it. Saga handlers call `RunWithUnitOfWork`, which stores the saga state and the outgoing outbox row in one Postgres transaction.
 
-```shell
-go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest
-```
+## License
 
-[swag](https://github.com/swaggo/swag)
-
-```shell
-go install github.com/swaggo/swag/cmd/swag@latest
-```
+[MIT](LICENSE)
