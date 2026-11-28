@@ -3,8 +3,9 @@ package app_test
 import (
 	"testing"
 
-	"github.com/samuel-poirier/go-ref/publisher/internal/app"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/samuel-poirier/go-ref/publisher/internal/app"
 )
 
 func TestAppConfigValidate(t *testing.T) {
@@ -18,7 +19,7 @@ func TestAppConfigValidate(t *testing.T) {
 		assert.NoError(t, config.Validate())
 	})
 	t.Run("Test nil config", func(t *testing.T) {
-		var config *app.AppConfig = nil
+		var config *app.AppConfig
 		assert.EqualError(t, config.Validate(), "nil app config")
 	})
 	t.Run("Test missing connection string", func(t *testing.T) {

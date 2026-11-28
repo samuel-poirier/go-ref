@@ -22,16 +22,16 @@ func (o Outbox) GetMetadata() []byte {
 
 func NewCreateOutboxMessageParams[T any](payload T) (CreateOutboxMessageParams, error) {
 	queueName := reflect.TypeOf(payload).Name()
-	payloadJson, err := json.Marshal(payload)
+	payloadJSON, err := json.Marshal(payload)
 
 	metadata := make(map[string]string)
 	metadata["queueName"] = queueName
-	metadataJson, _ := json.Marshal(metadata)
+	metadataJSON, _ := json.Marshal(metadata)
 
 	return CreateOutboxMessageParams{
 		ID:          uuid.New(),
-		Payload:     payloadJson,
+		Payload:     payloadJSON,
 		ScheduledAt: time.Now(),
-		Metadata:    metadataJson,
+		Metadata:    metadataJSON,
 	}, err
 }

@@ -24,3 +24,17 @@
 # End of https://www.toptal.com/developers/gitignore/api/go
 
 **/tmp/
+
+# Extensionless binaries from `go build` in command directories.
+# `go build` writes ./<dirname> with no extension, for example
+# services/consumer/cmd/consumer/consumer. Ignore every file directly under
+# cmd/<name>/, then keep Go source and other text we commit.
+**/cmd/*/*
+!**/cmd/*/*.go
+!**/cmd/*/*.s
+!**/cmd/*/*.md
+!**/cmd/*/.gitkeep
+
+# Directories used as `go build -o` destinations.
+/bin/
+/dist/

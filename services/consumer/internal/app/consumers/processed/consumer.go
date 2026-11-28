@@ -17,7 +17,7 @@ type handler struct {
 	ctx     context.Context
 }
 
-func New(service *service.Service, ctx context.Context) *handler {
+func New(ctx context.Context, service *service.Service) *handler {
 	return &handler{
 		service: service,
 		ctx:     ctx,
@@ -27,6 +27,7 @@ func New(service *service.Service, ctx context.Context) *handler {
 func (c handler) GetQueueName() string {
 	return "DataGeneratedEvent"
 }
+
 func (c handler) Handle(msg consumer.Message) {
 	// Use the message context which contains trace information
 	ctx := msg.Context
@@ -43,14 +44,14 @@ func (c handler) Handle(msg consumer.Message) {
 		return
 	}
 
-	slog.InfoContext(ctx, "received a message", slog.String("id", message.Id), slog.String("data", message.Data))
+	slog.InfoContext(ctx, "received a message", slog.String("id", message.ID), slog.String("data", message.Data))
 
 	cmd := commands.CreateProcessedItemCommand{
 		Data: message.Data,
 	}
 
 	err = c.service.RunWithUnitOfWork(ctx, func(s service.Service) error {
-		return s.Commands.CreateProcessedItem(ctx, cmd)
+		return s.CreateProcessedItem(ctx, cmd)
 	})
 
 	if err != nil {

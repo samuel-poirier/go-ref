@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
 	"github.com/samuel-poirier/go-ref/consumer/internal/app/service"
 	"github.com/samuel-poirier/go-ref/consumer/internal/app/service/commands"
 	"github.com/samuel-poirier/go-ref/events"
@@ -19,7 +20,7 @@ type compensatedConsumer struct {
 	ctx     context.Context
 }
 
-func NewCompensatedConsumer(service *service.Service, ctx context.Context) *compensatedConsumer {
+func NewCompensatedConsumer(ctx context.Context, service *service.Service) *compensatedConsumer {
 	return &compensatedConsumer{service: service, ctx: ctx}
 }
 
@@ -45,7 +46,7 @@ func (c compensatedConsumer) Handle(msg consumer.Message) {
 	}
 
 	err = c.service.RunWithUnitOfWork(ctx, func(s service.Service) error {
-		return s.Commands.SagaHandleCompensated(ctx, commands.SagaHandleCompensatedCommand{
+		return s.SagaHandleCompensated(ctx, commands.SagaHandleCompensatedCommand{
 			SagaID: sagaID,
 		})
 	})

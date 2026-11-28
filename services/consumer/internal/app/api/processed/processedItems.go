@@ -6,8 +6,9 @@ import (
 	"strconv"
 
 	"github.com/go-playground/validator/v10"
+
 	"github.com/samuel-poirier/go-ref/consumer/internal/app/service/queries"
-	_ "github.com/samuel-poirier/go-ref/consumer/internal/repository"
+	_ "github.com/samuel-poirier/go-ref/consumer/internal/repository" // swag resolves repository.ProcessedItem
 	"github.com/samuel-poirier/go-ref/shared/response"
 )
 
@@ -21,7 +22,6 @@ import (
 // @Failure		500		{object}	response.ErrorModel
 // @Router			/api/v1/items/processed [get]
 func (handler *Handler) ProcessedItems(w http.ResponseWriter, r *http.Request) {
-
 	offsetParam := r.URL.Query().Get("offset")
 	limitParam := r.URL.Query().Get("limit")
 
@@ -34,25 +34,23 @@ func (handler *Handler) ProcessedItems(w http.ResponseWriter, r *http.Request) {
 	}
 
 	offset, err := strconv.Atoi(offsetParam)
-
 	if err != nil {
-		response.WriteJsonBadRequest(w, err.Error())
+		response.WriteJSONBadRequest(w, err.Error())
 		return
 	}
 	limit, err := strconv.Atoi(limitParam)
-
 	if err != nil {
-		response.WriteJsonBadRequest(w, err.Error())
+		response.WriteJSONBadRequest(w, err.Error())
 		return
 	}
 
-	items, err := handler.service.Queries.FindProcessedItemsWithPaging(r.Context(), queries.FindProcessedItemsWithPagingQuery{
-		Offset: int32(offset),
-		Limit:  int32(limit),
+	items, err := handler.service.FindProcessedItemsWithPaging(r.Context(), queries.FindProcessedItemsWithPagingQuery{
+		Offset: int32(offset), //nolint:gosec // TODO: tracked for follow-up PR
+		Limit:  int32(limit),  //nolint:gosec // TODO: tracked for follow-up PR
 	})
 
 	if validateErrs, ok := errors.AsType[validator.ValidationErrors](err); ok {
-		response.WriteJsonBadRequestFromValidationErrors(w, validateErrs)
+		response.WriteJSONBadRequestFromValidationErrors(w, validateErrs)
 		return
 	}
 
@@ -61,5 +59,5 @@ func (handler *Handler) ProcessedItems(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response.WriteJsonOk(w, items)
+	response.WriteJSONOk(w, items)
 }

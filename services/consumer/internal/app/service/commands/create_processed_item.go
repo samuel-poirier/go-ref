@@ -5,6 +5,7 @@ import (
 
 	"github.com/go-playground/validator/v10"
 	"github.com/google/uuid"
+
 	"github.com/samuel-poirier/go-ref/consumer/internal/repository"
 	"github.com/samuel-poirier/go-ref/events"
 )
@@ -16,24 +17,21 @@ type CreateProcessedItemCommand struct {
 func (c commands) CreateProcessedItem(ctx context.Context, cmd CreateProcessedItemCommand) (retErr error) {
 	v := validator.New()
 	err := v.Struct(cmd)
-
 	if err != nil {
 		return err
 	}
 
 	err = c.repo.CreateProcessedItem(ctx, cmd.Data)
-
 	if err != nil {
 		return err
 	}
 
 	nextEvent := events.DataProcessedEvent{
-		Id:   uuid.New().String(),
+		ID:   uuid.New().String(),
 		Data: cmd.Data,
 	}
 
 	message, err := repository.NewCreateOutboxMessageParams(nextEvent)
-
 	if err != nil {
 		return err
 	}

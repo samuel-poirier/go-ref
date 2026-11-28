@@ -7,11 +7,12 @@ import (
 	"time"
 
 	"github.com/rabbitmq/amqp091-go"
-	"github.com/samuel-poirier/go-ref/shared/publisher"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
+
+	"github.com/samuel-poirier/go-ref/shared/publisher"
 )
 
 type messageWithContext struct {
@@ -51,18 +52,18 @@ func (pub *RabbitMqPublisher) Publish(ctx context.Context, message publisher.Mes
 	}
 }
 
-func (publisher *RabbitMqPublisher) Close() {
-	if publisher.eventChannel != nil {
-		close(*publisher.eventChannel)
+func (pub *RabbitMqPublisher) Close() {
+	if pub.eventChannel != nil {
+		close(*pub.eventChannel)
 	}
 }
+
 func (pub *RabbitMqPublisher) Initialize(ctx context.Context) error {
 	if pub.eventChannel == nil {
 		return fmt.Errorf("failed to initialize publisher with nil publishing channel")
 	}
 
 	conn, err := amqp091.Dial(pub.connectionString)
-
 	if err != nil {
 		return err
 	}
@@ -74,7 +75,6 @@ func (pub *RabbitMqPublisher) Initialize(ctx context.Context) error {
 	}()
 
 	ch, err := conn.Channel()
-
 	if err != nil {
 		return err
 	}
@@ -124,7 +124,6 @@ func (pub *RabbitMqPublisher) Initialize(ctx context.Context) error {
 				false,
 				nil,
 			)
-
 			if err != nil {
 				slog.ErrorContext(spanCtx, "failed to declare queue", slog.Any("error", err))
 				span.RecordError(err)
@@ -176,7 +175,6 @@ func ensureChannelIsOpen(ctx context.Context, ch *amqp091.Channel, conn *amqp091
 		}
 
 		conn, err = amqp091.Dial(publisher.connectionString)
-
 		if err != nil {
 			slog.WarnContext(ctx, "failed to re-open closed connection... retrying", slog.Any("error", err))
 			time.Sleep(500 * time.Millisecond)
@@ -184,7 +182,6 @@ func ensureChannelIsOpen(ctx context.Context, ch *amqp091.Channel, conn *amqp091
 		}
 
 		ch, err = conn.Channel()
-
 		if err != nil {
 			slog.WarnContext(ctx, "failed to re-open closed channel... retrying", slog.Any("error", err))
 			time.Sleep(500 * time.Millisecond)

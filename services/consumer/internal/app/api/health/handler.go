@@ -6,8 +6,7 @@ import (
 	"github.com/samuel-poirier/go-ref/shared/response"
 )
 
-type Handler struct {
-}
+type Handler struct{}
 
 func NewHandler() Handler {
 	return Handler{}
@@ -18,6 +17,6 @@ func NewHandler() Handler {
 // @Produce		json
 // @Success		200	{boolean}	healthy
 // @Router			/api/v1/hc [get]
-func (handler *Handler) HealthCheck(w http.ResponseWriter, r *http.Request) {
-	response.WriteJsonOk(w, true)
+func (handler *Handler) HealthCheck(w http.ResponseWriter, _ *http.Request) {
+	response.WriteJSONOk(w, true)
 }

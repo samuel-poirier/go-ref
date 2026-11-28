@@ -7,26 +7,25 @@ import (
 	"maps"
 
 	amqp "github.com/rabbitmq/amqp091-go"
-	"github.com/samuel-poirier/go-ref/consumer/internal/app"
-	"github.com/samuel-poirier/go-ref/shared/consumer"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
+
+	"github.com/samuel-poirier/go-ref/consumer/internal/app"
+	"github.com/samuel-poirier/go-ref/shared/consumer"
 )
 
 type RabbitMqConsumer struct {
 	connectionString string
 }
 
-func (c *RabbitMqConsumer) Subscribe(queueName string, msgChan *chan<- consumer.Message, ctx context.Context) error {
-
+func (c *RabbitMqConsumer) Subscribe(ctx context.Context, queueName string, msgChan *chan<- consumer.Message) error {
 	if msgChan == nil {
 		return fmt.Errorf("unexpected nil message channel")
 	}
 
 	conn, err := amqp.Dial(c.connectionString)
-
 	if err != nil {
 		return err
 	}
@@ -34,7 +33,6 @@ func (c *RabbitMqConsumer) Subscribe(queueName string, msgChan *chan<- consumer.
 	defer conn.Close()
 
 	ch, err := conn.Channel()
-
 	if err != nil {
 		return err
 	}
@@ -49,7 +47,6 @@ func (c *RabbitMqConsumer) Subscribe(queueName string, msgChan *chan<- consumer.
 		false,     // no-wait
 		nil,       // arguments
 	)
-
 	if err != nil {
 		return err
 	}

@@ -31,7 +31,6 @@ func (w Writer[T]) Write(ctx context.Context, message T) error {
 	defer span.End()
 
 	err := w.persister.CreateOutboxMessage(ctx, message)
-
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "failed to write outbox message")

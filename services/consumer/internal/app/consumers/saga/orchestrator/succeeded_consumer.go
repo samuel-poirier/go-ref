@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
 	"github.com/samuel-poirier/go-ref/consumer/internal/app/service"
 	"github.com/samuel-poirier/go-ref/consumer/internal/app/service/commands"
 	"github.com/samuel-poirier/go-ref/events"
@@ -19,7 +20,7 @@ type succeededConsumer struct {
 	ctx     context.Context
 }
 
-func NewSucceededConsumer(service *service.Service, ctx context.Context) *succeededConsumer {
+func NewSucceededConsumer(ctx context.Context, service *service.Service) *succeededConsumer {
 	return &succeededConsumer{service: service, ctx: ctx}
 }
 
@@ -45,7 +46,7 @@ func (c succeededConsumer) Handle(msg consumer.Message) {
 	}
 
 	err = c.service.RunWithUnitOfWork(ctx, func(s service.Service) error {
-		return s.Commands.SagaHandleSucceeded(ctx, commands.SagaHandleSucceededCommand{
+		return s.SagaHandleSucceeded(ctx, commands.SagaHandleSucceededCommand{
 			SagaID:        sagaID,
 			ProcessedData: message.ProcessedData,
 		})

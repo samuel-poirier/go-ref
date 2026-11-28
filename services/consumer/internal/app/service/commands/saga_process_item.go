@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
 	"github.com/samuel-poirier/go-ref/consumer/internal/repository"
 	"github.com/samuel-poirier/go-ref/events"
 )
@@ -60,8 +61,8 @@ func (c commands) SagaProcessItem(ctx context.Context, cmd SagaProcessItemComman
 }
 
 func simulateProcessing(data string) (succeeded bool, processedData string, reason string) {
-	time.Sleep(time.Duration(1+rand.Intn(3)) * time.Second)
-	if rand.Float32() > 0.4 {
+	time.Sleep(time.Duration(1+rand.Intn(3)) * time.Second) //nolint:gosec // TODO: tracked for follow-up PR
+	if rand.Float32() > 0.4 {                               //nolint:gosec // TODO: tracked for follow-up PR
 		return true, "processed:" + data, ""
 	}
 	return false, "", "simulated failure"

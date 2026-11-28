@@ -8,7 +8,7 @@ import (
 
 type Queries interface {
 	FindProcessedItemsWithPaging(ctx context.Context, q FindProcessedItemsWithPagingQuery) ([]repository.ProcessedItem, error)
-	FindProcessedItemById(ctx context.Context, q FindProcessedItemByIdQuery) (*repository.ProcessedItem, error)
+	FindProcessedItemByID(ctx context.Context, q FindProcessedItemByIDQuery) (*repository.ProcessedItem, error)
 	CountAllProcessedItems(ctx context.Context, q CountAllProcessedItemsQuery) (int64, error)
 }
 

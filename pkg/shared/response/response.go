@@ -7,7 +7,7 @@ import (
 	"github.com/go-playground/validator/v10"
 )
 
-func WriteJsonOk[T any](w http.ResponseWriter, payload T) error {
+func WriteJSONOk[T any](w http.ResponseWriter, payload T) error {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	return json.NewEncoder(w).Encode(payload)
@@ -19,18 +19,18 @@ func WriteError(w http.ResponseWriter, err *ErrorModel) error {
 	return json.NewEncoder(w).Encode(err)
 }
 
-func WriteJsonBadRequest(w http.ResponseWriter, errorMessage string, errors ...error) error {
+func WriteJSONBadRequest(w http.ResponseWriter, errorMessage string, errors ...error) error {
 	problemDetails := Error400BadRequest(errorMessage, errors...)
 	problemDetails.Type = "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.1"
 	return WriteError(w, problemDetails)
 }
 
-func WriteJsonBadRequestFromValidationErrors(w http.ResponseWriter, validation validator.ValidationErrors) error {
+func WriteJSONBadRequestFromValidationErrors(w http.ResponseWriter, validation validator.ValidationErrors) error {
 	errors := make([]error, len(validation))
 	for i := range validation {
 		errors[i] = validation[i]
 	}
-	return WriteJsonBadRequest(w, "validation errors", errors...)
+	return WriteJSONBadRequest(w, "validation errors", errors...)
 }
 
 func WriteInternalServerError(w http.ResponseWriter, errorMessage string) error {

@@ -30,7 +30,6 @@ func New(config AppConfig, publisher *publisher.Publisher, workers *[]domain.Bac
 }
 
 func (a *App) Start(ctx context.Context, wg *sync.WaitGroup) error {
-
 	if a.publisher == nil {
 		return fmt.Errorf("failed to start app with nil publisher")
 	}
@@ -70,7 +69,6 @@ func (a *App) Start(ctx context.Context, wg *sync.WaitGroup) error {
 	}()
 
 	router, err := a.loadRoutes()
-
 	if err != nil {
 		return fmt.Errorf("failed when loading routes: %w", err)
 	}

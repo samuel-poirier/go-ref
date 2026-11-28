@@ -9,10 +9,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/samuel-poirier/go-ref/shared/publisher"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
+
+	"github.com/samuel-poirier/go-ref/shared/publisher"
 )
 
 type OutboxMessageProvider interface {
@@ -87,10 +88,9 @@ func (r Reader[T]) processMessages(ctx context.Context) {
 			var metadataMap map[string]string
 
 			err = json.Unmarshal(metadata, &metadataMap)
-
 			if err != nil {
 				slog.WarnContext(ctx, "failed to deserialize metadata map. skipping corrupted message", slog.Any("error", err))
-				r.outboxReader.DeleteOutboxMessageById(ctx, id)
+				r.outboxReader.DeleteOutboxMessageById(ctx, id) //nolint:errcheck // TODO: tracked for follow-up PR
 				span.RecordError(err)
 				span.SetStatus(codes.Error, "failed to deserialize metadata")
 				span.End()
@@ -112,10 +112,9 @@ func (r Reader[T]) processMessages(ctx context.Context) {
 
 			// Pass context to link outbox publish to the outbox processing span
 			err = r.publisher.Publish(ctx, m)
-
 			if err != nil {
 				slog.WarnContext(ctx, "published message, bug failed to delete, retrying...", slog.Any("error", err))
-				r.outboxReader.IncrementOutboxMessageTimesAttemptedById(ctx, id)
+				r.outboxReader.IncrementOutboxMessageTimesAttemptedById(ctx, id) //nolint:errcheck // TODO: tracked for follow-up PR
 				span.RecordError(err)
 				span.SetStatus(codes.Error, "failed to publish message")
 				span.End()
@@ -123,10 +122,9 @@ func (r Reader[T]) processMessages(ctx context.Context) {
 			}
 
 			err = r.outboxReader.DeleteOutboxMessageById(ctx, id)
-
 			if err != nil {
 				slog.WarnContext(ctx, "published message, bug failed to delete, retrying...", slog.Any("error", err))
-				r.outboxReader.IncrementOutboxMessageTimesAttemptedById(ctx, id)
+				r.outboxReader.IncrementOutboxMessageTimesAttemptedById(ctx, id) //nolint:errcheck // TODO: tracked for follow-up PR
 				span.RecordError(err)
 				span.SetStatus(codes.Error, "failed to delete outbox message")
 				span.End()

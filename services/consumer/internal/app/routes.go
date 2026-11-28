@@ -4,13 +4,14 @@ import (
 	"fmt"
 	"net/http"
 
+	httpSwagger "github.com/swaggo/http-swagger/v2"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+
 	"github.com/samuel-poirier/go-ref/consumer/internal/app/api/health"
 	"github.com/samuel-poirier/go-ref/consumer/internal/app/api/processed"
 	"github.com/samuel-poirier/go-ref/consumer/internal/app/api/saga"
 	"github.com/samuel-poirier/go-ref/consumer/internal/app/service"
 	"github.com/samuel-poirier/go-ref/shared/middleware"
-	httpSwagger "github.com/swaggo/http-swagger/v2"
-	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 func (a *App) loadRoutes(service *service.Service) (http.Handler, error) {
@@ -25,7 +26,7 @@ func (a *App) loadRoutes(service *service.Service) (http.Handler, error) {
 	v1.HandleFunc("GET /api/v1/hc", healthHandler.HealthCheck)
 	v1.HandleFunc("GET /api/v1/items/processed", processedHandler.ProcessedItems)
 	v1.HandleFunc("GET /api/v1/items/processed/count", processedHandler.CountProcessedItems)
-	v1.HandleFunc("GET /api/v1/items/processed/{id}", processedHandler.FindProcessedItemById)
+	v1.HandleFunc("GET /api/v1/items/processed/{id}", processedHandler.FindProcessedItemByID)
 	v1.HandleFunc("POST /api/v1/saga/items", sagaHandler.StartItemSaga)
 
 	swaggerEndpoints := http.NewServeMux()
@@ -50,7 +51,7 @@ func (a *App) loadRoutes(service *service.Service) (http.Handler, error) {
 	instrumentedHandler := otelhttp.NewHandler(
 		chain(router),
 		"consumer-http-server",
-		otelhttp.WithSpanNameFormatter(func(operation string, r *http.Request) string {
+		otelhttp.WithSpanNameFormatter(func(_ string, r *http.Request) string {
 			return fmt.Sprintf("%s %s", r.Method, r.URL.Path)
 		}),
 	)

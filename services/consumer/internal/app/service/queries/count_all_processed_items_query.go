@@ -4,6 +4,6 @@ import "context"
 
 type CountAllProcessedItemsQuery struct{}
 
-func (h handler) CountAllProcessedItems(ctx context.Context, q CountAllProcessedItemsQuery) (int64, error) {
+func (h handler) CountAllProcessedItems(ctx context.Context, _ CountAllProcessedItemsQuery) (int64, error) {
 	return h.repo.CountAllProcessedItems(ctx)
 }

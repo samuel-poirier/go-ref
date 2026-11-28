@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
 	postprocessed "github.com/samuel-poirier/go-ref/consumer/internal/app/consumers/post_processed"
 	"github.com/samuel-poirier/go-ref/consumer/internal/app/consumers/processed"
 	sagaactivities "github.com/samuel-poirier/go-ref/consumer/internal/app/consumers/saga/activities"
@@ -40,7 +41,6 @@ func New(config AppConfig, consumer *consumer.Consumer, publisher *publisher.Pub
 }
 
 func (a *App) Start(ctx context.Context) error {
-
 	if a.consumer == nil {
 		return fmt.Errorf("failed to start app with nil consumer")
 	}
@@ -68,14 +68,14 @@ func (a *App) Start(ctx context.Context) error {
 	outboxReader := outbox.NewReader(repo, publisher)
 	service := service.New(repo, a.db, outboxReader.SignalChannel)
 	consumerHandlers := make([]consumer.ConsumerHandler, 0)
-	consumerHandlers = append(consumerHandlers, processed.New(service, ctx))
-	consumerHandlers = append(consumerHandlers, postprocessed.New(service, ctx))
-	consumerHandlers = append(consumerHandlers, sagaorchestrator.NewStartConsumer(service, ctx))
-	consumerHandlers = append(consumerHandlers, sagaorchestrator.NewSucceededConsumer(service, ctx))
-	consumerHandlers = append(consumerHandlers, sagaorchestrator.NewFailedConsumer(service, ctx))
-	consumerHandlers = append(consumerHandlers, sagaorchestrator.NewCompensatedConsumer(service, ctx))
-	consumerHandlers = append(consumerHandlers, sagaactivities.NewProcessItemConsumer(service, ctx))
-	consumerHandlers = append(consumerHandlers, sagaactivities.NewCompensateItemConsumer(service, ctx))
+	consumerHandlers = append(consumerHandlers, processed.New(ctx, service))
+	consumerHandlers = append(consumerHandlers, postprocessed.New(ctx, service))
+	consumerHandlers = append(consumerHandlers, sagaorchestrator.NewStartConsumer(ctx, service))
+	consumerHandlers = append(consumerHandlers, sagaorchestrator.NewSucceededConsumer(ctx, service))
+	consumerHandlers = append(consumerHandlers, sagaorchestrator.NewFailedConsumer(ctx, service))
+	consumerHandlers = append(consumerHandlers, sagaorchestrator.NewCompensatedConsumer(ctx, service))
+	consumerHandlers = append(consumerHandlers, sagaactivities.NewProcessItemConsumer(ctx, service))
+	consumerHandlers = append(consumerHandlers, sagaactivities.NewCompensateItemConsumer(ctx, service))
 
 	outboxReader.StartBackgroundReader(ctx)
 
@@ -106,7 +106,6 @@ func (a *App) Start(ctx context.Context) error {
 	})
 
 	router, err := a.loadRoutes(service)
-
 	if err != nil {
 		return fmt.Errorf("failed when loading routes: %w", err)
 	}
@@ -137,7 +136,7 @@ func (a *App) Start(ctx context.Context) error {
 	return nil
 }
 
-func registerConsumer(ctx context.Context, handler consumer.ConsumerHandler, msgConsumer consumer.Consumer, a *App) {
+func registerConsumer(ctx context.Context, handler consumer.ConsumerHandler, msgConsumer consumer.Consumer, _ *App) {
 	msgChan := make(chan consumer.Message)
 	defer close(msgChan)
 
@@ -145,7 +144,6 @@ func registerConsumer(ctx context.Context, handler consumer.ConsumerHandler, msg
 
 	go func(h consumer.ConsumerHandler, c <-chan consumer.Message) {
 		for message := range c {
-
 			select {
 			case <-ctx.Done():
 				message.Nack(true)
@@ -159,8 +157,7 @@ func registerConsumer(ctx context.Context, handler consumer.ConsumerHandler, msg
 	slog.Info("registering consumer", slog.String("queue", handler.GetQueueName()), slog.String("handler", fmt.Sprintf("%T", handler)))
 
 	for {
-		err := msgConsumer.Subscribe(handler.GetQueueName(), &subscribeMsgChan, ctx)
-
+		err := msgConsumer.Subscribe(ctx, handler.GetQueueName(), &subscribeMsgChan)
 		if err != nil {
 			slog.Warn("failed to consume, retrying...", slog.String("queue", handler.GetQueueName()), slog.String("handler", fmt.Sprintf("%T", handler)))
 			time.Sleep(500 * time.Millisecond)

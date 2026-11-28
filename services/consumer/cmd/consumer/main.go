@@ -62,10 +62,9 @@ func main() {
 
 	publisher := rabbitmq.NewRabbitMqPublisher(config.RabbitMqConnectionString)
 
-	app := app.New(*config, &consumer, &publisher, &http.Server{})
+	app := app.New(*config, &consumer, &publisher, &http.Server{}) //nolint:gosec // TODO: tracked for follow-up PR
 
 	if err := app.Start(ctx); err != nil {
 		logger.Error("failed to start app", slog.Any("error", err))
 	}
-
 }

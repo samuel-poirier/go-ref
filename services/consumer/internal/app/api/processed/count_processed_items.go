@@ -14,10 +14,10 @@ import (
 // @Failure		500	{object}	response.ErrorModel
 // @Router			/api/v1/items/processed/count [get]
 func (handler *Handler) CountProcessedItems(w http.ResponseWriter, r *http.Request) {
-	count, err := handler.service.Queries.CountAllProcessedItems(r.Context(), queries.CountAllProcessedItemsQuery{})
+	count, err := handler.service.CountAllProcessedItems(r.Context(), queries.CountAllProcessedItemsQuery{})
 	if err != nil {
 		response.WriteInternalServerError(w, err.Error())
 	} else {
-		response.WriteJsonOk(w, count)
+		response.WriteJSONOk(w, count)
 	}
 }
