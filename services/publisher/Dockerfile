@@ -1,6 +1,6 @@
 # Build from the repository root:
 #   docker build -f services/publisher/Dockerfile -t go-ref-publisher .
-FROM golang:1.27.4-alpine AS build
+FROM golang:1.27.5-alpine AS build
 
 WORKDIR /src
 
